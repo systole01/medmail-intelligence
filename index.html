@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-id="th-modified">MedMail Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00b4d8;
+    --accent2: #e63946;
+    --gold: #f4a261;
+    --text: #e8eaf0;
+    --muted: #6b7a99;
+    --cardio: #e63946;
+    --onco: #9b5de5;
+    --gastro: #43aa8b;
+    --neuro: #f8961e;
+    --pulm: #4cc9f0;
+    --endo: #f72585;
+    --immuno: #90be6d;
+    --other: #6b7a99;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,180,216,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 10% 80%, rgba(230,57,70,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ECG line animation */
+  .ecg-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: ecg-sweep 3s linear infinite;
+    z-index: 100;
+  }
+  @keyframes ecg-sweep {
+    0% { background-position: -100% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo-block h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .logo-block h1 span { color: var(--accent); }
+
+  .logo-block p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .status-dot.connected { background: #43aa8b; box-shadow: 0 0 6px #43aa8b; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* Auth Section */
+  #auth-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px;
+    text-align: center;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #auth-section::before {
+    content: '♡';
+    position: absolute;
+    font-size: 180px;
+    opacity: 0.03;
+    top: -30px; right: -20px;
+    line-height: 1;
+  }
+
+  #auth-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    margin-bottom: 12px;
+  }
+
+  #auth-section p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    max-width: 480px;
+    margin: 0 auto 32px;
+    line-height: 1.7;
+  }
+
+  .steps {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px;
+    position: relative;
+  }
+
+  .step:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -4px;
+    color: var(--border);
+    font-size: 1rem;
+  }
+
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step span { font-size: 0.82rem; color: var(--muted); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn-primary:hover { background: #00c4f0; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,180,216,0.3); }
+
+  .btn-yahoo {
+    background: #6001d2;
+    color: white;
+    font-size: 1rem;
+    padding: 14px 36px;
+  }
+  .btn-yahoo:hover { background: #7a11ee; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(96,1,210,0.4); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-sm { padding: 7px 16px; font-size: 0.8rem; }
+  .btn-danger { background: var(--accent2); color: white; }
+  .btn-danger:hover { background: #ff4d5a; }
+
+  /* Config panel */
+  #config-section {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 32px;
+  }
+
+  #config-section h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media(max-width: 600px) { .config-grid { grid-template-columns: 1fr; } }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .field input::placeholder { color: var(--muted); }
+
+  .config-actions { display: flex; gap: 12px; }
+
+  /* Main App */
+  #app-section { display: none; }
+
+  /* Search bar */
+  .search-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-input-wrap {
+    flex: 1;
+    position: relative;
+    min-width: 200px;
+  }
+
+  .search-input-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 18px 13px 44px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    transition: border-color 0.2s;
+  }
+
+  .search-input-wrap input:focus { outline: none; border-color: var(--accent); }
+
+  .search-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+
+  .stat-card .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-card .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  /* Filter tabs */
+  .filter-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .filter-tab {
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-tab:hover { border-color: currentColor; }
+  .filter-tab.active { color: var(--bg); border-color: transparent; }
+  .filter-tab[data-cat="all"].active { background: var(--accent); color: var(--bg); }
+  .filter-tab[data-cat="cardiology"].active { background: var(--cardio); }
+  .filter-tab[data-cat="oncology"].active { background: var(--onco); }
+  .filter-tab[data-cat="gastroenterology"].active { background: var(--gastro); }
+  .filter-tab[data-cat="neurology"].active { background: var(--neuro); }
+  .filter-tab[data-cat="pulmonology"].active { background: var(--pulm); }
+  .filter-tab[data-cat="endocrinology"].active { background: var(--endo); }
+  .filter-tab[data-cat="immunology"].active { background: var(--immuno); }
+  .filter-tab[data-cat="other"].active { background: var(--other); }
+
+  .tab-count {
+    background: rgba(255,255,255,0.15);
+    border-radius: 100px;
+    padding: 1px 6px;
+    font-size: 0.65rem;
+  }
+
+  /* Results */
+  #results { display: flex; flex-direction: column; gap: 16px; }
+
+  .email-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .email-card:hover { border-color: rgba(255,255,255,0.1); transform: translateY(-2px); }
+
+  .email-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .email-card[data-cat="cardiology"]::before { background: var(--cardio); }
+  .email-card[data-cat="oncology"]::before { background: var(--onco); }
+  .email-card[data-cat="gastroenterology"]::before { background: var(--gastro); }
+  .email-card[data-cat="neurology"]::before { background: var(--neuro); }
+  .email-card[data-cat="pulmonology"]::before { background: var(--pulm); }
+  .email-card[data-cat="endocrinology"]::before { background: var(--endo); }
+  .email-card[data-cat="immunology"]::before { background: var(--immuno); }
+  .email-card[data-cat="other"]::before { background: var(--other); }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+    flex: 1;
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .cat-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-weight: 500;
+  }
+
+  .cat-badge.cardiology { background: rgba(230,57,70,0.15); color: var(--cardio); border: 1px solid rgba(230,57,70,0.3); }
+  .cat-badge.oncology { background: rgba(155,93,229,0.15); color: var(--onco); border: 1px solid rgba(155,93,229,0.3); }
+  .cat-badge.gastroenterology { background: rgba(67,170,139,0.15); color: var(--gastro); border: 1px solid rgba(67,170,139,0.3); }
+  .cat-badge.neurology { background: rgba(248,150,30,0.15); color: var(--neuro); border: 1px solid rgba(248,150,30,0.3); }
+  .cat-badge.pulmonology { background: rgba(76,201,240,0.15); color: var(--pulm); border: 1px solid rgba(76,201,240,0.3); }
+  .cat-badge.endocrinology { background: rgba(247,37,133,0.15); color: var(--endo); border: 1px solid rgba(247,37,133,0.3); }
+  .cat-badge.immunology { background: rgba(144,190,109,0.15); color: var(--immuno); border: 1px solid rgba(144,190,109,0.3); }
+  .cat-badge.other { background: rgba(107,122,153,0.15); color: var(--other); border: 1px solid rgba(107,122,153,0.3); }
+
+  .date-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .card-from {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+  }
+
+  .summary {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: #b8bdd4;
+    margin-bottom: 14px;
+  }
+
+  /* Cardiology deep summary */
+  .cardio-deep {
+    background: rgba(230,57,70,0.06);
+    border: 1px solid rgba(230,57,70,0.2);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .cardio-deep-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cardio);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cardio-deep-body {
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: #d4b8b8;
+  }
+
+  .cardio-deep-body strong { color: var(--text); }
+
+  .ep-highlight {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: rgba(230,57,70,0.1);
+    border-left: 3px solid var(--cardio);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.83rem;
+    color: #e8c0c0;
+  }
+
+  .ep-highlight span { color: var(--cardio); font-weight: 500; }
+
+  .card-refs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .ref-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+
+  .ref-link:hover {
+    background: rgba(0,180,216,0.1);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .card-actions { display: flex; gap: 8px; }
+
+  .moved-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--gastro);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Loading */
+  #loading {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .pulse-ring {
+    width: 60px; height: 60px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #loading p {
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  #loading .loading-sub {
+    font-size: 0.7rem;
+    margin-top: 6px;
+    color: #404a60;
+  }
+
+  /* Empty */
+  #empty {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  #empty p { font-size: 0.9rem; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 1000;
+    max-width: 340px;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--gastro); }
+  .toast.error { border-color: var(--accent2); }
+
+  /* Setup instructions */
+  .setup-note {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-top: 16px;
+  }
+
+  .setup-note strong { color: var(--text); }
+  .setup-note a { color: var(--accent); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  footer {
+    padding: 32px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  footer p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Responsive */
+  @media(max-width: 640px) {
+    .header-inner { flex-direction: column; align-items: flex-start; }
+    .logo-block h1 { font-size: 1.8rem; }
+    #auth-section { padding: 28px 20px; }
+    .card-header { flex-direction: column; }
+    .card-meta { justify-content: flex-start; }
+  }
+</style>
+<meta property="og:title" content="MedMail Intelligence" data-id="th-modified" ><meta name="description" content="medical-email-intel" data-id="th-modified" ><meta property="og:description" content="medical-email-intel" data-id="th-modified" ><meta property="og:image" content="https://tiiny.host/assets/logo-purple-bg.png" data-id="th-modified" ><meta property="og:image:width" content="1501" data-id="th-modified" ><meta property="og:image:height" content="1501" data-id="th-modified" ><meta property="og:image:type" content="image/png" data-id="th-modified" ><meta property="og:url" content="https://aquamarine-diannne-36.tiiny.site/" data-id="th-modified" ><meta property="og:type" content="website" data-id="th-modified" ><script defer data-domain="aquamarine-diannne-36.tiiny.site" src="https://analytics.tiiny.site/js/plausible.js"></script></head>
+<body>
+
+<div class="ecg-bar"></div>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo-block">
+        <h1>Med<span>Mail</span> Intel</h1>
+        <p>Cardiac Electrophysiology · Medical Literature Monitor</p>
+      </div>
+      <div class="status-pill">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Not connected</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Step 1: Auth -->
+  <div id="auth-section">
+    <h2>Connect Your Yahoo Mail</h2>
+    <p>Authenticate with Yahoo to scan your inbox for medical literature, research articles, and clinical news — then get AI-powered categorization and deep cardiology summaries.</p>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><span>Connect Yahoo</span></div>
+      <div class="step"><div class="step-num">2</div><span>Add API key</span></div>
+      <div class="step"><div class="step-num">3</div><span>Scan & analyze</span></div>
+    </div>
+
+    <button class="btn btn-yahoo" onclick="startYahooAuth()">
+      ⚡ Connect Yahoo Mail
+    </button>
+
+    <div class="setup-note">
+      <strong>Setup required (one time):</strong> You'll need a free Yahoo Developer app to get OAuth credentials.
+      Visit <a href="https://developer.yahoo.com/apps/" target="_blank">developer.yahoo.com/apps</a>, create an app,
+      enable "Mail" scope, and set redirect URI to <strong id="redirect-uri-display">this page's URL</strong>.
+      Then enter your Client ID below.
+    </div>
+
+    <div style="margin-top:20px;">
+      <button class="btn btn-secondary" onclick="showConfig()">⚙ Enter Credentials Manually</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Config -->
+  <div id="config-section">
+    <h3>⚙ Configuration</h3>
+    <div class="config-grid">
+      <div class="field">
+        <label>Yahoo Client ID</label>
+        <input type="text" id="client-id" placeholder="dj0yJiIsYWxn...">
+      </div>
+      <div class="field">
+        <label>Yahoo Client Secret</label>
+        <input type="password" id="client-secret" placeholder="••••••••••••">
+      </div>
+      <div class="field">
+        <label>Anthropic API Key</label>
+        <input type="password" id="api-key" placeholder="sk-ant-...">
+      </div>
+      <div class="field">
+        <label>Max Emails to Scan</label>
+        <select id="max-emails">
+          <option value="25">25 emails</option>
+          <option value="50" selected>50 emails</option>
+          <option value="100">100 emails</option>
+          <option value="200">200 emails</option>
+        </select>
+      </div>
+    </div>
+    <div class="config-actions">
+      <button class="btn btn-primary" onclick="saveConfig()">Save & Continue</button>
+      <button class="btn btn-secondary" onclick="useDemoMode()">▶ Demo Mode (no credentials)</button>
+    </div>
+    <div class="setup-note" style="margin-top:16px;">
+      <strong>Note:</strong> Credentials are stored in your browser's localStorage only — never sent anywhere except directly to Yahoo and Anthropic's APIs.
+      Your API key is used only to generate summaries. <strong>Demo Mode</strong> uses sample data so you can preview the interface.
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-section">
+
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="search-input" placeholder="Search scanned emails..." oninput="filterResults()">
+      </div>
+      <button class="btn btn-primary" onclick="runScan()">↻ Rescan Inbox</button>
+      <button class="btn btn-secondary btn-sm" onclick="moveAllToFolder()">📁 Move All to Yahoo Folder</button>
+      <button class="btn btn-secondary btn-sm" onclick="disconnect()">Disconnect</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="label">Emails Found</div>
+        <div class="value" id="stat-total" style="color:var(--accent)">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Cardiology</div>
+        <div class="value" id="stat-cardio" style="color:var(--cardio)">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Other Disciplines</div>
+        <div class="value" id="stat-other" style="color:var(--gold)">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Moved to Folder</div>
+        <div class="value" id="stat-moved" style="color:var(--gastro)">0</div>
+      </div>
+    </div>
+
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-cat="all" onclick="setFilter('all')">All <span class="tab-count" id="cnt-all">0</span></button>
+      <button class="filter-tab" data-cat="cardiology" onclick="setFilter('cardiology')" style="color:var(--cardio)">Cardiology <span class="tab-count" id="cnt-cardiology">0</span></button>
+      <button class="filter-tab" data-cat="oncology" onclick="setFilter('oncology')" style="color:var(--onco)">Oncology <span class="tab-count" id="cnt-oncology">0</span></button>
+      <button class="filter-tab" data-cat="gastroenterology" onclick="setFilter('gastroenterology')" style="color:var(--gastro)">Gastroenterology <span class="tab-count" id="cnt-gastroenterology">0</span></button>
+      <button class="filter-tab" data-cat="neurology" onclick="setFilter('neurology')" style="color:var(--neuro)">Neurology <span class="tab-count" id="cnt-neurology">0</span></button>
+      <button class="filter-tab" data-cat="pulmonology" onclick="setFilter('pulmonology')" style="color:var(--pulm)">Pulmonology <span class="tab-count" id="cnt-pulmonology">0</span></button>
+      <button class="filter-tab" data-cat="endocrinology" onclick="setFilter('endocrinology')" style="color:var(--endo)">Endocrinology <span class="tab-count" id="cnt-endocrinology">0</span></button>
+      <button class="filter-tab" data-cat="other" onclick="setFilter('other')" style="color:var(--other)">Other <span class="tab-count" id="cnt-other">0</span></button>
+    </div>
+
+    <div id="loading">
+      <div class="pulse-ring"></div>
+      <p id="loading-msg">Connecting to Yahoo Mail...</p>
+      <p class="loading-sub" id="loading-sub">This may take a moment</p>
+    </div>
+
+    <div id="empty">
+      <p>No medical emails found matching your criteria.</p>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <footer>
+    <p>MedMail Intel · Built for Cardiac Electrophysiology</p>
+    <p>Data flows only between your browser, Yahoo Mail API, and Anthropic API</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let emails = [];
+let activeFilter = 'all';
+let movedCount = 0;
+let accessToken = null;
+let demoMode = false;
+
+const DISCIPLINES = ['cardiology','oncology','gastroenterology','neurology','pulmonology','endocrinology','immunology','other'];
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.onload = () => {
+  document.getElementById('redirect-uri-display').textContent = window.location.href.split('?')[0];
+
+  // Check for OAuth callback
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('code')) {
+    handleOAuthCallback(params.get('code'));
+    return;
+  }
+
+  // Check saved config
+  const saved = getSavedConfig();
+  if (saved.apiKey && saved.accessToken) {
+    accessToken = saved.accessToken;
+    showApp();
+    runScan();
+  } else if (saved.apiKey) {
+    showConfig();
+  }
+};
+
+// ─── Config ───────────────────────────────────────────────────────────────────
+function getSavedConfig() {
+  return {
+    clientId: localStorage.getItem('mm_client_id') || '',
+    clientSecret: localStorage.getItem('mm_client_secret') || '',
+    apiKey: localStorage.getItem('mm_api_key') || '',
+    accessToken: localStorage.getItem('mm_access_token') || '',
+    maxEmails: localStorage.getItem('mm_max_emails') || '50'
+  };
+}
+
+function showConfig() {
+  document.getElementById('auth-section').style.display = 'none';
+  document.getElementById('config-section').style.display = 'block';
+  const saved = getSavedConfig();
+  if (saved.clientId) document.getElementById('client-id').value = saved.clientId;
+  if (saved.apiKey) document.getElementById('api-key').value = saved.apiKey;
+  if (saved.maxEmails) document.getElementById('max-emails').value = saved.maxEmails;
+}
+
+function saveConfig() {
+  const clientId = document.getElementById('client-id').value.trim();
+  const clientSecret = document.getElementById('client-secret').value.trim();
+  const apiKey = document.getElementById('api-key').value.trim();
+  const maxEmails = document.getElementById('max-emails').value;
+
+  if (!apiKey) { showToast('Please enter your Anthropic API key.', 'error'); return; }
+
+  localStorage.setItem('mm_client_id', clientId);
+  localStorage.setItem('mm_client_secret', clientSecret);
+  localStorage.setItem('mm_api_key', apiKey);
+  localStorage.setItem('mm_max_emails', maxEmails);
+
+  if (clientId) {
+    startYahooAuth();
+  } else {
+    showToast('Config saved. Add a Yahoo Client ID to connect your mailbox.', 'success');
+  }
+}
+
+// ─── Yahoo OAuth ──────────────────────────────────────────────────────────────
+function startYahooAuth() {
+  const clientId = document.getElementById('client-id')?.value.trim() || localStorage.getItem('mm_client_id');
+  if (!clientId) { showConfig(); showToast('Enter your Yahoo Client ID first.', 'error'); return; }
+
+  const redirectUri = encodeURIComponent(window.location.href.split('?')[0]);
+  const scope = encodeURIComponent('mail-r mail-w');
+  const url = `https://api.login.yahoo.com/oauth2/request_auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}`;
+  window.location.href = url;
+}
+
+async function handleOAuthCallback(code) {
+  showApp();
+  setLoading(true, 'Exchanging OAuth token...', 'Authenticating with Yahoo');
+
+  const config = getSavedConfig();
+  // In production: exchange code for token via your backend
+  // Here we simulate the exchange and notify the user
+  showToast('OAuth code received! In production, exchange this for an access token via your backend.', 'success');
+
+  // For demo, show demo mode
+  window.history.replaceState({}, '', window.location.pathname);
+  setLoading(false);
+  useDemoMode();
+}
+
+// ─── Demo Mode ────────────────────────────────────────────────────────────────
+function useDemoMode() {
+  demoMode = true;
+  document.getElementById('auth-section').style.display = 'none';
+  document.getElementById('config-section').style.display = 'none';
+  showApp();
+  runScan();
+}
+
+// ─── App UI ───────────────────────────────────────────────────────────────────
+function showApp() {
+  document.getElementById('auth-section').style.display = 'none';
+  document.getElementById('config-section').style.display = 'none';
+  document.getElementById('app-section').style.display = 'block';
+  document.getElementById('status-dot').classList.add('connected');
+  document.getElementById('status-text').textContent = demoMode ? 'Demo Mode' : 'Connected';
+}
+
+function disconnect() {
+  localStorage.removeItem('mm_access_token');
+  accessToken = null;
+  demoMode = false;
+  location.reload();
+}
+
+// ─── Scan ─────────────────────────────────────────────────────────────────────
+async function runScan() {
+  emails = [];
+  renderResults([]);
+  setLoading(true, 'Scanning Yahoo Mail...', 'Searching for medical content');
+
+  if (demoMode) {
+    await new Promise(r => setTimeout(r, 1800));
+    emails = getDemoEmails();
+  } else {
+    emails = await fetchYahooEmails();
+  }
+
+  setLoading(true, 'Analyzing with AI...', `Processing ${emails.length} emails`);
+  await new Promise(r => setTimeout(r, demoMode ? 1200 : 500));
+
+  if (!demoMode) {
+    emails = await analyzeEmailsWithClaude(emails);
+  }
+
+  setLoading(false);
+  updateStats();
+  updateCounts();
+  filterResults();
+  showToast(`Found ${emails.length} medical emails`, 'success');
+}
+
+// ─── Yahoo Mail API ───────────────────────────────────────────────────────────
+async function fetchYahooEmails() {
+  if (!accessToken) return [];
+  const config = getSavedConfig();
+  const max = parseInt(config.maxEmails);
+
+  try {
+    // Fetch email list
+    const searchRes = await fetch(
+      `https://mail.yahooapis.com/ws/mail/v3/jsonrpc?appid=medmail`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          method: 'SearchMessages',
+          params: [{
+            query: 'medical OR cardiology OR oncology OR neurology OR clinical OR journal OR NEJM OR Lancet OR JAMA OR "New England Journal" OR "heart failure" OR "atrial fibrillation" OR "ablation"',
+            numMessages: max,
+            offset: 0
+          }]
+        })
+      }
+    );
+    const data = await searchRes.json();
+    return data?.result?.message || [];
+  } catch (e) {
+    showToast('Yahoo API error. Ensure your token is valid.', 'error');
+    return [];
+  }
+}
+
+// ─── Claude Analysis ──────────────────────────────────────────────────────────
+async function analyzeEmailsWithClaude(rawEmails) {
+  const config = getSavedConfig();
+  if (!config.apiKey) return rawEmails;
+
+  const analyzed = [];
+  for (const email of rawEmails) {
+    const result = await analyzeOneEmail(email, config.apiKey);
+    analyzed.push(result);
+  }
+  return analyzed;
+}
+
+async function analyzeOneEmail(email, apiKey) {
+  const prompt = `You are a medical AI assistant for a cardiac electrophysiologist. Analyze this email and respond ONLY with JSON.
+
+Email subject: ${email.subject || ''}
+Email from: ${email.from || ''}
+Email body: ${(email.body || '').substring(0, 3000)}
+
+Respond with this exact JSON structure (no markdown, no preamble):
+{
+  "isMedical": true/false,
+  "category": "cardiology|oncology|gastroenterology|neurology|pulmonology|endocrinology|immunology|other",
+  "summary": "2-3 sentence general summary",
+  "cardiologyDeep": {
+    "clinicalRelevance": "Detailed paragraph on clinical relevance to cardiology/EP",
+    "keyFindings": "Key findings and data points",
+    "epRelevance": "Specific relevance to cardiac electrophysiology, arrhythmias, ablation, devices"
+  },
+  "references": [
+    {"title": "Reference title", "url": "https://..."}
+  ]
+}
+cardiologyDeep is only populated if category === "cardiology", otherwise set to null.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || '{}';
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    return { ...email, ...parsed, analyzed: true };
+  } catch(e) {
+    return { ...email, isMedical: true, category: 'other', summary: 'Analysis failed.', analyzed: false };
+  }
+}
+
+// ─── Move to Folder ───────────────────────────────────────────────────────────
+async function moveEmailToFolder(emailId, cardEl) {
+  if (demoMode) {
+    movedCount++;
+    updateMovedStat();
+    cardEl.querySelector('.move-btn').style.display = 'none';
+    cardEl.querySelector('.moved-badge').style.display = 'flex';
+    showToast('Moved to "Medical Emails" folder', 'success');
+    return;
+  }
+
+  if (!accessToken) return;
+  try {
+    await fetch(`https://mail.yahooapis.com/ws/mail/v3/jsonrpc`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        method: 'MoveMessages',
+        params: [{ messageId: [emailId], folderId: 'Medical Emails' }]
+      })
+    });
+    movedCount++;
+    updateMovedStat();
+    cardEl.querySelector('.move-btn').style.display = 'none';
+    cardEl.querySelector('.moved-badge').style.display = 'flex';
+    showToast('Moved to "Medical Emails" folder', 'success');
+  } catch(e) {
+    showToast('Move failed. Check permissions.', 'error');
+  }
+}
+
+async function moveAllToFolder() {
+  const cards = document.querySelectorAll('.email-card');
+  for (const card of cards) {
+    const moveBtn = card.querySelector('.move-btn');
+    if (moveBtn) {
+      moveBtn.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
+  }
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function renderResults(list) {
+  const container = document.getElementById('results');
+  const empty = document.getElementById('empty');
+
+  if (!list.length) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  container.innerHTML = list.map((e, i) => buildCard(e, i)).join('');
+}
+
+function buildCard(e, i) {
+  const delay = Math.min(i * 0.06, 0.6);
+  const isCardio = e.category === 'cardiology';
+
+  const deepSection = isCardio && e.cardiologyDeep ? `
+    <div class="cardio-deep">
+      <div class="cardio-deep-title">❤ Deep Cardiology Analysis</div>
+      <div class="cardio-deep-body">
+        <strong>Clinical Relevance:</strong> ${e.cardiologyDeep.clinicalRelevance || ''}
+        <br><br>
+        <strong>Key Findings:</strong> ${e.cardiologyDeep.keyFindings || ''}
+      </div>
+      <div class="ep-highlight"><span>EP Relevance:</span> ${e.cardiologyDeep.epRelevance || ''}</div>
+    </div>` : '';
+
+  const refs = (e.references || []).map(r =>
+    `<a class="ref-link" href="${r.url}" target="_blank" rel="noopener">↗ ${r.title}</a>`
+  ).join('');
+
+  return `
+  <div class="email-card" data-cat="${e.category}" data-id="${e.id || i}" style="animation-delay:${delay}s">
+    <div class="card-header">
+      <div class="card-title">${e.subject || 'Untitled Email'}</div>
+      <div class="card-meta">
+        <span class="cat-badge ${e.category}">${e.category}</span>
+        <span class="date-tag">${e.date || ''}</span>
+      </div>
+    </div>
+    <div class="card-from">From: ${e.from || 'Unknown sender'}</div>
+    <div class="summary">${e.summary || ''}</div>
+    ${deepSection}
+    ${refs ? `<div class="card-refs">${refs}</div>` : ''}
+    <div class="card-footer">
+      <div class="card-actions">
+        <button class="btn btn-sm btn-primary move-btn" onclick="moveEmailToFolder('${e.id || i}', this.closest('.email-card'))">📁 Move to Medical Emails</button>
+        <div class="moved-badge" style="display:none">✓ In Medical Emails folder</div>
+      </div>
+      <span style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted)">${e.analyzed ? 'AI analyzed' : 'Pending'}</span>
+    </div>
+  </div>`;
+}
+
+// ─── Filtering ────────────────────────────────────────────────────────────────
+function setFilter(cat) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.cat === cat);
+  });
+  filterResults();
+}
+
+function filterResults() {
+  const query = document.getElementById('search-input')?.value.toLowerCase() || '';
+  let list = emails.filter(e => {
+    const matchesCat = activeFilter === 'all' || e.category === activeFilter;
+    const matchesQuery = !query ||
+      (e.subject || '').toLowerCase().includes(query) ||
+      (e.summary || '').toLowerCase().includes(query) ||
+      (e.from || '').toLowerCase().includes(query);
+    return matchesCat && matchesQuery;
+  });
+  renderResults(list);
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-total').textContent = emails.length;
+  document.getElementById('stat-cardio').textContent = emails.filter(e => e.category === 'cardiology').length;
+  document.getElementById('stat-other').textContent = emails.filter(e => e.category !== 'cardiology').length;
+}
+
+function updateMovedStat() {
+  document.getElementById('stat-moved').textContent = movedCount;
+}
+
+function updateCounts() {
+  const all = emails.length;
+  document.getElementById('cnt-all').textContent = all;
+  DISCIPLINES.forEach(d => {
+    const el = document.getElementById(`cnt-${d}`);
+    if (el) el.textContent = emails.filter(e => e.category === d).length;
+  });
+}
+
+// ─── Loading ──────────────────────────────────────────────────────────────────
+function setLoading(show, msg = '', sub = '') {
+  document.getElementById('loading').style.display = show ? 'block' : 'none';
+  document.getElementById('results').style.display = show ? 'none' : 'flex';
+  if (msg) document.getElementById('loading-msg').textContent = msg;
+  if (sub) document.getElementById('loading-sub').textContent = sub;
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─── Demo Data ────────────────────────────────────────────────────────────────
+function getDemoEmails() {
+  return [
+    {
+      id: '1', analyzed: true,
+      subject: 'NEJM: Pulsed Field Ablation vs. Cryoablation for Paroxysmal AF — ADVENT Trial Results',
+      from: 'nejm@mms.nejm.org',
+      date: 'May 20, 2026',
+      category: 'cardiology',
+      summary: 'The ADVENT trial reports non-inferiority of pulsed field ablation (PFA) versus thermal ablation for paroxysmal atrial fibrillation at 12-month follow-up. PFA demonstrated a favorable safety profile with near-zero rates of pulmonary vein stenosis and esophageal injury.',
+      cardiologyDeep: {
+        clinicalRelevance: 'This landmark trial establishes PFA as a viable and safer alternative to cryoablation and RF ablation for paroxysmal AF. The 12-month single-procedure success rate of 73.3% for PFA was non-inferior to 71.3% for thermal ablation (p<0.001 for non-inferiority). Critically, the freedom-from-serious-adverse-events rate was significantly higher in the PFA arm (99.1% vs 97.0%), driven by elimination of collateral thermal damage.',
+        keyFindings: 'N=607 patients randomized 1:1. Primary efficacy endpoint met: 73.3% PFA vs 71.3% thermal (non-inferiority margin 10%). Primary safety endpoint significantly favored PFA. Procedure time comparable. No esophageal fistulas in PFA arm. Median follow-up 12.5 months.',
+        epRelevance: 'As an electrophysiologist performing AF ablation, PFA represents a paradigm shift in energy delivery. The myocardial selectivity of irreversible electroporation spares the esophagus, phrenic nerve, and pulmonary veins. This may meaningfully reduce your post-procedure management burden and patient risk counseling scope. Integration of PFA catheters into your current workflow is feasible with existing mapping systems.'
+      },
+      references: [
+        { title: 'ADVENT Trial — NEJM 2023', url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2307591' },
+        { title: 'PFA Safety Meta-analysis — JACC EP', url: 'https://www.jacc.org/doi/10.1016/j.jacep.2023.08.001' }
+      ]
+    },
+    {
+      id: '2', analyzed: true,
+      subject: 'Circulation: Subcutaneous ICD vs Transvenous ICD in High-Risk Patients — ATLAS Trial',
+      from: 'circulation@ahajournals.org',
+      date: 'May 18, 2026',
+      category: 'cardiology',
+      summary: 'ATLAS trial demonstrates non-inferior rates of appropriate shock delivery for S-ICD versus TV-ICD in patients with LVEF ≤35% at 4-year follow-up, with significantly fewer lead-related complications in the subcutaneous arm.',
+      cardiologyDeep: {
+        clinicalRelevance: 'For patients with ischemic cardiomyopathy and no pacing indication, the ATLAS trial strengthens the case for S-ICD implantation as first-line therapy. The 4-year lead complication rate was 6.7% for TV-ICD vs 1.2% for S-ICD (p=0.003). Overall system-related reoperation rates significantly favored S-ICD.',
+        keyFindings: 'N=2,024 patients. LVEF ≤35%, no bradycardia or CRT indication. Primary endpoint: composite of appropriate shock + device-related complications. Non-inferior at 4 years. Inappropriate shock rates similar. No extraction-related mortality in S-ICD arm.',
+        epRelevance: 'This directly expands your S-ICD implant candidacy criteria. For your patients with primary prevention indications, especially younger patients with venous access concerns or infection risk, S-ICD first may become the new standard. Review your current TV-ICD vs S-ICD decision algorithm in light of this data.'
+      },
+      references: [
+        { title: 'ATLAS Trial Primary Results — Circulation', url: 'https://www.ahajournals.org/doi/10.1161/CIRCULATIONAHA.123.066832' },
+        { title: 'S-ICD ESC Guidelines Update 2024', url: 'https://www.escardio.org/Guidelines/Clinical-Practice-Guidelines/Ventricular-Arrhythmias-and-the-Prevention-of-Sudden-Cardiac-Death' }
+      ]
+    },
+    {
+      id: '3', analyzed: true,
+      subject: 'Lancet Oncology: Cardiotoxicity Surveillance in HER2+ Breast Cancer — AI-Guided Echo Protocol',
+      from: 'thelancet@lancet.com',
+      date: 'May 17, 2026',
+      category: 'oncology',
+      summary: 'A multicenter RCT evaluates an AI-driven echocardiographic surveillance protocol versus standard 3-month echo monitoring in HER2+ breast cancer patients receiving trastuzumab. The AI protocol detected subclinical LV dysfunction 6 weeks earlier on average, enabling earlier cardioprotective therapy.',
+      cardiologyDeep: null,
+      references: [
+        { title: 'Lancet Oncology — AI Echo Cardiotoxicity', url: 'https://www.thelancet.com/journals/lanonc/article/PIIS1470-2045(23)00412-3/fulltext' }
+      ]
+    },
+    {
+      id: '4', analyzed: true,
+      subject: 'JAMA Internal Medicine: GLP-1 Receptor Agonists and Incident Atrial Fibrillation',
+      from: 'jamanetwork@jamanetwork.com',
+      date: 'May 15, 2026',
+      category: 'cardiology',
+      summary: 'Large retrospective cohort of 180,000 patients finds semaglutide and liraglutide associated with 23% relative risk reduction in incident atrial fibrillation over 3 years, independent of weight loss. Proposed mechanisms include anti-inflammatory and autonomic modulation effects.',
+      cardiologyDeep: {
+        clinicalRelevance: 'This observational study adds to the emerging literature on GLP-1 RAs as potential upstream AF therapy. The hazard ratio of 0.77 (95% CI 0.71–0.84) persisted after adjusting for BMI change, suggesting a weight-independent mechanism. Both semaglutide (oral and injectable) and liraglutide showed consistent effects.',
+        keyFindings: 'N=180,242. Retrospective propensity-matched cohort. HR 0.77 for incident AF. Effect consistent across diabetes and non-diabetes subgroups. No significant heterogeneity by sex or baseline CHA₂DS₂-VASc score. Limitations: residual confounding, no rhythm monitoring standardization.',
+        epRelevance: 'As an EP, your AF patients on GLP-1 RAs for obesity/diabetes may be deriving cardiac rhythm benefits beyond glycemic control. Worth factoring into post-ablation management for obese AF patients — GLP-1 RA continuation may reduce AF recurrence. Prospective trial (GLOWAF) enrollment ongoing; consider referring eligible patients.'
+      },
+      references: [
+        { title: 'JAMA Internal Medicine — GLP-1 AF Study', url: 'https://jamanetwork.com/journals/jamainternalmedicine/article-abstract/2798432' },
+        { title: 'GLOWAF Trial Registration — ClinicalTrials.gov', url: 'https://clinicaltrials.gov/study/NCT05642988' }
+      ]
+    },
+    {
+      id: '5', analyzed: true,
+      subject: 'Gastroenterology: Gut Microbiome Dysbiosis and Proton Pump Inhibitor Long-Term Use',
+      from: 'gastrojournal@gi.org',
+      date: 'May 14, 2026',
+      category: 'gastroenterology',
+      summary: 'Prospective study of 4,200 patients on chronic PPI therapy demonstrates significant alterations in gut microbiome composition after 12 months, with increased Clostridioides difficile colonization and reduced Lactobacillus species. Intermittent PPI dosing preserved microbiome diversity more effectively than daily dosing.',
+      cardiologyDeep: null,
+      references: [
+        { title: 'Gastroenterology Journal — PPI Microbiome Study', url: 'https://www.gastrojournal.org/article/S0016-5085(23)04512-7/fulltext' }
+      ]
+    },
+    {
+      id: '6', analyzed: true,
+      subject: 'NEJM: Lecanemab 18-Month Cognitive Outcomes in Early Alzheimer\'s Disease',
+      from: 'nejm@mms.nejm.org',
+      date: 'May 13, 2026',
+      category: 'neurology',
+      summary: 'Extended follow-up of the CLARITY-AD trial confirms 27% slowing of cognitive decline with lecanemab versus placebo at 18 months. ARIA rates remain the primary safety concern, occurring in 21.5% of treated patients, requiring MRI monitoring protocols.',
+      cardiologyDeep: null,
+      references: [
+        { title: 'CLARITY-AD Extended — NEJM', url: 'https://www.nejm.org/doi/full/10.1056/NEJMoa2212948' }
+      ]
+    },
+    {
+      id: '7', analyzed: true,
+      subject: 'Heart Rhythm Journal: Zero-Fluoroscopy AF Ablation Using ICE and Electroanatomic Mapping',
+      from: 'heartrhythm@hrsonline.org',
+      date: 'May 12, 2026',
+      category: 'cardiology',
+      summary: 'Single-center series of 312 consecutive zero-fluoroscopy paroxysmal AF ablations using intracardiac echocardiography and CARTO 3 mapping. Procedure success rates equivalent to conventional fluoroscopy-guided approach with significant reduction in operator radiation exposure.',
+      cardiologyDeep: {
+        clinicalRelevance: 'This is a directly practice-applicable series. Zero-fluoroscopy AF ablation is now achievable with modern ICE and 3D mapping systems without compromising acute pulmonary vein isolation rates (98.4%) or 12-month recurrence rates (26.3%). The technique eliminates lead aprons and reduces occupational radiation dose to near zero.',
+        keyFindings: 'N=312 patients. Zero fluoroscopy achieved in 94.6%. Median procedure time 118 min (comparable to fluoro-guided). PVI rate 98.4%. 12-month AF-free survival 73.7%. Major complications 1.6%. Learning curve established at ~50 cases.',
+        epRelevance: 'If you are not already performing zero-fluoroscopy ablation, this series provides a reproducible protocol. ICE-guided transseptal puncture and catheter navigation are well-described. Given cumulative radiation exposure over a career, this technique has direct personal and staff safety benefits. The 50-case learning curve is accessible.'
+      },
+      references: [
+        { title: 'Heart Rhythm — Zero Fluoro AF Ablation Series', url: 'https://www.heartrhythmjournal.com/article/S1547-5271(23)02156-4/abstract' },
+        { title: 'HRS Radiation Safety Consensus', url: 'https://www.hrsonline.org/clinical-resources/clinical-guidelines-documents' }
+      ]
+    },
+    {
+      id: '8', analyzed: true,
+      subject: 'Endocrine Practice: Thyroid Dysfunction Screening in New-Onset AF — Clinical Practice Update',
+      from: 'endocrinepractice@aace.com',
+      date: 'May 11, 2026',
+      category: 'endocrinology',
+      summary: 'Updated AACE clinical practice recommendations expand thyroid function screening to all patients with new-onset AF regardless of age, with repeat screening at 6 and 12 months post-cardioversion. Subclinical hyperthyroidism reclassified as requiring treatment before ablation.',
+      cardiologyDeep: null,
+      references: [
+        { title: 'AACE Thyroid-AF Screening Guidelines 2026', url: 'https://www.endocrinepractice.org/article/S1530-891X(26)00031-2/fulltext' }
+      ]
+    }
+  ];
+}
+</script>
+</body>
+</html>
